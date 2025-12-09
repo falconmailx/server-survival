@@ -638,6 +638,12 @@
           Start Fresh
         </button>
       </div>
+      <div id="submit-score-form" class="mt-4">
+        <input type="text" id="player-name" placeholder="Enter your name" class="w-full p-2 rounded bg-gray-800 text-white text-center">
+        <button onclick="submitPlayerScore()" class="w-full mt-2 bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-2 px-4 rounded">
+          Submit Score
+        </button>
+      </div>
     </div>
   </div>
 
@@ -677,6 +683,11 @@
           Continue Game
         </button>
 
+        <button onclick="showHighScores()"
+          class="w-full bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-4 px-8 rounded-lg shadow-lg transform transition hover:scale-105 font-mono uppercase text-lg border border-yellow-400/50">
+          High Scores
+        </button>
+
         <button onclick="showFAQ()"
           class="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-3 px-8 rounded-lg border border-gray-600 transition hover:text-white font-mono uppercase">
           Manual / FAQ
@@ -684,6 +695,25 @@
       </div>
 
       <div class="mt-8 text-xs text-gray-500 font-mono"></div>
+    </div>
+  </div>
+
+  <!-- High Score Modal -->
+  <div id="highscore-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center backdrop-blur-sm">
+    <div class="glass-panel p-8 rounded-2xl text-center max-w-md w-full border border-gray-600">
+      <h2 class="text-4xl font-bold mb-4 text-white font-mono tracking-tighter">
+        High Scores
+      </h2>
+      <div id="highscore-list" class="text-gray-300 mb-8 text-lg leading-relaxed space-y-2">
+        <!-- Scores will be dynamically inserted here -->
+        <p>Loading...</p>
+      </div>
+      <div class="flex justify-center gap-4">
+        <button onclick="showMainMenu()"
+          class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform transition hover:scale-105 font-mono uppercase text-sm">
+          Back
+        </button>
+      </div>
     </div>
   </div>
 
@@ -993,6 +1023,7 @@
   <script src="src/entities/Service.js"></script>
   <script src="src/services/SoundService.js"></script>
   <script src="src/tutorial.js"></script>
+  <script src="api.js"></script>
   <script src="game.js"></script>
 </body>
 

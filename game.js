@@ -1371,6 +1371,7 @@ function showMainMenu() {
     document.getElementById("main-menu-modal").classList.remove("hidden");
     document.getElementById("faq-modal").classList.add("hidden");
     document.getElementById("modal").classList.add("hidden");
+    document.getElementById("highscore-modal").classList.add("hidden");
 
     // Check for saved game and show/hide load button
     const loadBtn = document.getElementById("load-btn");
@@ -2351,6 +2352,48 @@ function animate(time) {
     }
 
     renderer.render(scene, camera);
+}
+
+// Function to handle the submission of the player's score
+async function submitPlayerScore() {
+  const nameInput = document.getElementById("player-name");
+  const name = nameInput.value.trim();
+
+  if (name) {
+    await submitScore(name, STATE.score.total);
+    // Hide the form after submission
+    document.getElementById("submit-score-form").style.display = "none";
+  } else {
+    alert("Please enter your name.");
+  }
+}
+
+// Function to show the high scores
+async function showHighScores() {
+  const highscoreModal = document.getElementById("highscore-modal");
+  const highscoreList = document.getElementById("highscore-list");
+
+  // Hide main menu and show high score modal
+  document.getElementById("main-menu-modal").classList.add("hidden");
+  highscoreModal.classList.remove("hidden");
+  highscoreList.innerHTML = "<p>Loading...</p>";
+
+  // Fetch and display scores
+  const scores = await getScores();
+  if (scores.length > 0) {
+    highscoreList.innerHTML = scores
+      .map(
+        (score, index) => `
+      <div class="flex justify-between">
+        <span>${index + 1}. ${score.name}</span>
+        <span>${score.score}</span>
+      </div>
+    `
+      )
+      .join("");
+  } else {
+    highscoreList.innerHTML = "<p>No scores yet. Be the first!</p>";
+  }
 }
 
 // Analyze why the player failed and generate helpful tips
