@@ -90,6 +90,7 @@ class Service {
     this.loadRing.position.y = -this.mesh.position.y + 0.1;
     this.mesh.add(this.loadRing);
 
+    this.currentCapacity = 0;
     this.tier = 1;
     this.tierRings = [];
     this.rrIndex = 0;
@@ -115,6 +116,7 @@ class Service {
       this.mesh.add(this.queueFill);
     }
 
+    this.updateCapacity();
     serviceGroup.add(this.mesh);
   }
 
@@ -137,6 +139,8 @@ class Service {
     if (this.type === "cache" && nextTier.cacheHitRate) {
       this.config = { ...this.config, cacheHitRate: nextTier.cacheHitRate };
     }
+
+    this.updateCapacity();
 
     STATE.sound.playPlace();
 
@@ -161,6 +165,12 @@ class Service {
     ring.position.y = -this.mesh.position.y + (this.tier === 2 ? 0.5 : 1.0);
     this.mesh.add(ring);
     this.tierRings.push(ring);
+  }
+
+  updateCapacity() {
+    const baseCapacity = this.config.capacity;
+    const capacityModifier = STATE.upgrades?.capacityModifier || 1.0;
+    this.currentCapacity = Math.floor(baseCapacity * capacityModifier);
   }
 
   processQueue() {
@@ -225,7 +235,8 @@ class Service {
     if (STATE.upkeepEnabled) {
       const multiplier =
         typeof getUpkeepMultiplier === "function" ? getUpkeepMultiplier() : 1.0;
-      const upkeepCost = (this.config.upkeep / 60) * dt * multiplier;
+      const upkeepModifier = STATE.upgrades?.upkeepModifier || 1.0;
+      const upkeepCost = (this.config.upkeep / 60) * dt * multiplier * upkeepModifier;
       STATE.money -= upkeepCost;
       if (STATE.finances) {
         STATE.finances.expenses.upkeep += upkeepCost;
@@ -244,7 +255,8 @@ class Service {
           ? this.config.processingTime * job.req.processingWeight
           : this.config.processingTime;
 
-      job.timer += dt * 1000;
+      const processingSpeedModifier = STATE.upgrades?.processingSpeedModifier || 1.0;
+      job.timer += dt * 1000 * processingSpeedModifier;
 
       if (job.timer >= processingTime) {
         this.processing.splice(i, 1);
@@ -281,7 +293,8 @@ class Service {
 
         if (this.type === "cache") {
           if (job.req.isCacheable) {
-            const hitRate = job.req.cacheHitRate;
+            const cacheHitRateModifier = STATE.upgrades?.cacheHitRateModifier || 1.0;
+            const hitRate = job.req.cacheHitRate * cacheHitRateModifier;
 
             if (Math.random() < hitRate) {
               job.req.cached = true;
@@ -577,7 +590,7 @@ class Service {
 
   getEffectiveCapacity() {
     // Reduce capacity when health is low
-    let capacity = this.config.capacity;
+    let capacity = this.currentCapacity;
 
     // Apply health-based reduction
     const criticalHealth = CONFIG.survival.degradation?.criticalHealth || 30;
