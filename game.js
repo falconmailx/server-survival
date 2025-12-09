@@ -770,6 +770,13 @@ function updateFinancesDisplay() {
         netProfitEl.className = `text-right font-bold ${netProfit >= 0 ? "text-green-400" : "text-red-400"
             }`;
     }
+
+    if (STATE.upgradesManager) {
+        const upgradesPanel = document.getElementById('upgrades-panel');
+        if (upgradesPanel && !upgradesPanel.classList.contains('hidden')) {
+            STATE.upgradesManager.updateUpgradesUI();
+        }
+    }
 }
 
 // ==================== END INTERVENTION MECHANICS ====================
@@ -925,6 +932,10 @@ function resetGame(mode = "survival") {
     STATE.maliciousSpikeActive = false;
     STATE.normalTrafficDist = null;
     STATE.autoRepairEnabled = false;
+    STATE.autoScaleTimer = 0;
+
+    // Initialize Upgrades Manager
+    STATE.upgradesManager = new UpgradesManager(STATE);
 
     // Initialize detailed finance tracking
     STATE.finances = {
@@ -1286,10 +1297,12 @@ function updateScore(req, outcome) {
         req.type === TRAFFIC_TYPES.MALICIOUS &&
         outcome === "MALICIOUS_PASSED"
     ) {
-        STATE.reputation += points.MALICIOUS_PASSED_REPUTATION;
+        const ddosMitigation = STATE.upgrades?.ddosMitigation || 1.0;
+        const reputationLoss = points.MALICIOUS_PASSED_REPUTATION * ddosMitigation;
+        STATE.reputation += reputationLoss;
         STATE.failures.MALICIOUS++;
         console.warn(
-            `MALICIOUS PASSED: ${points.MALICIOUS_PASSED_REPUTATION} Rep. (Critical Failure)`
+            `MALICIOUS PASSED: ${reputationLoss} Rep. (Critical Failure)`
         );
     } else if (outcome === "COMPLETED") {
         let reward = typeConfig.reward;
@@ -2125,6 +2138,7 @@ function animate(time) {
     updateActiveEventTimer();
     processAutoRepair(dt);
     updateFinancesDisplay();
+    checkAndTriggerAutoScaling(dt);
 
     document.getElementById("money-display").innerText = `$${Math.floor(
         STATE.money
@@ -2351,6 +2365,49 @@ function animate(time) {
     }
 
     renderer.render(scene, camera);
+}
+
+function checkAndTriggerAutoScaling(dt) {
+    if (!STATE.upgrades?.autoScaling) return;
+
+    STATE.autoScaleTimer += dt;
+    if (STATE.autoScaleTimer < 5) return; // Check every 5 seconds
+
+    STATE.autoScaleTimer = 0;
+
+    const computeServices = STATE.services.filter(s => s.type === 'compute');
+    if (computeServices.length === 0) return;
+
+    const totalLoad = computeServices.reduce((sum, s) => sum + s.totalLoad, 0);
+    const averageLoad = totalLoad / computeServices.length;
+
+    if (averageLoad > 0.75) {
+        const cost = CONFIG.services.compute.cost;
+        if (STATE.money >= cost) {
+            const emptyPosition = findEmptyGridPosition();
+            if (emptyPosition) {
+                createService('compute', emptyPosition);
+                addInterventionWarning('🤖 Auto-scaling triggered: New Compute instance added!', 'info', 4000);
+            }
+        }
+    }
+}
+
+function findEmptyGridPosition() {
+    const gridSize = CONFIG.gridSize;
+    const tileSize = CONFIG.tileSize;
+    const occupiedPositions = new Set(STATE.services.map(s => `${s.position.x},${s.position.z}`));
+
+    for (let i = -gridSize / 2; i < gridSize / 2; i++) {
+        for (let j = -gridSize / 2; j < gridSize / 2; j++) {
+            const x = i * tileSize;
+            const z = j * tileSize;
+            if (!occupiedPositions.has(`${x},${z}`)) {
+                return new THREE.Vector3(x, 0, z);
+            }
+        }
+    }
+    return null; // No empty position found
 }
 
 // Analyze why the player failed and generate helpful tips
@@ -2608,6 +2665,16 @@ function openMainMenu() {
     document.getElementById("main-menu-modal").classList.remove("hidden");
     STATE.sound.playMenuBGM();
 }
+
+window.toggleUpgradesPanel = () => {
+    const panel = document.getElementById('upgrades-panel');
+    if (panel) {
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) {
+            STATE.upgradesManager.updateUpgradesUI();
+        }
+    }
+};
 
 window.resumeGame = () => {
     // Hide main menu, keep game paused

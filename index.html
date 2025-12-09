@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="src/upgrades.css" />
 </head>
 
 <body>
@@ -482,6 +483,14 @@
         onclick="toggleMute()">
         <div class="text-xl" id="mute-icon">🔊</div>
         <span class="text-[9px] font-bold mt-1 uppercase">Sound</span>
+      </button>
+
+      <!-- Upgrades Button -->
+      <button id="tool-upgrades"
+        class="service-btn bg-gray-700 text-gray-200 p-2 rounded-lg w-16 h-16 flex flex-col items-center justify-center border border-gray-600"
+        onclick="toggleUpgradesPanel()">
+        <div class="text-xl">🚀</div>
+        <span class="text-[9px] font-bold mt-1 uppercase">Upgrades</span>
       </button>
 
       <!-- Tools -->
@@ -987,12 +996,25 @@
       </div>
     </div>
   </div>
+
+  <!-- Upgrades Panel -->
+  <div id="upgrades-panel" class="hidden">
+    <div id="upgrades-header">
+      <h2>Cloud Upgrades</h2>
+      <button id="close-upgrades-btn" onclick="toggleUpgradesPanel()">&times;</button>
+    </div>
+    <div id="upgrades-container">
+      <!-- Upgrade buttons will be dynamically inserted here -->
+    </div>
+  </div>
+
   <script src="src/config.js"></script>
   <script src="src/state.js"></script>
   <script src="src/entities/Request.js"></script>
   <script src="src/entities/Service.js"></script>
   <script src="src/services/SoundService.js"></script>
   <script src="src/tutorial.js"></script>
+  <script src="src/upgrades.js"></script>
   <script src="game.js"></script>
 </body>
 
